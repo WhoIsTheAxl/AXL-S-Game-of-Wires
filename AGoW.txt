@@ -1,0 +1,542 @@
+Cellular Group Logic — Core Rules Specification
+
+1. Overview
+
+Cellular Group Logic is a cellular-automaton-inspired system based on 3×3 Group Cells, state cells, and signal-carrying wires.
+
+The system is designed around simple local rules. Complex behavior, including logic gates, signal propagation, oscillation, and potentially computation, should emerge from interactions between groups rather than being directly hardcoded.
+
+---
+
+2. Cell Types
+
+Every cell inside a Group Cell has one of three states:
+
+TRUE Cell
+
+An active State Cell.
+
+- Can generate signal.
+- Can interact with neighboring State Cells.
+- Can spread into neighboring cells under certain conditions.
+
+FALSE Cell
+
+An inactive State Cell.
+
+- Counts as a State Cell.
+- Can interact with TRUE cells.
+- Can potentially become TRUE through surrounding TRUE cells.
+
+NONE Cell
+
+An empty cell.
+
+- Is not a State Cell.
+- Does not count when determining the number of State Cell neighbors.
+- Can become TRUE or FALSE when affected by rules.
+
+---
+
+3. Group Cells
+
+A Group Cell contains exactly 9 cells arranged in a 3×3 grid.
+
+┌─────┬─────┬─────┐
+│     │     │     │
+├─────┼─────┼─────┤
+│     │  C  │     │
+├─────┼─────┼─────┤
+│     │     │     │
+└─────┴─────┴─────┘
+
+The Group Cell has:
+
+- 8 outer cells
+- 1 center cell
+
+The 8 outer cells are the group's connection points.
+
+The center cell cannot directly connect to wires.
+
+---
+
+4. Group Input and Output
+
+4.1 Wire Connections
+
+Wires may connect only to the 8 outer cells of a Group Cell.
+
+The center cell cannot directly receive or transmit a wire.
+
+      WIRE
+        │
+        ▼
+┌─────────────┐
+│ N    N    N │
+│ N    T    N │
+│ N    N    N │
+└─────────────┘
+
+---
+
+5. Wires
+
+Every wire has two important properties:
+
+Activated
+Signal Strength
+
+Activated
+
+Determines whether the wire is currently transmitting.
+
+Activated = TRUE
+
+means the wire is active.
+
+Activated = FALSE
+
+means the wire is inactive.
+
+Signal Strength
+
+Determines how much signal is being transmitted.
+
+Signal strength has no theoretical upper limit.
+
+A single wire may receive signal from multiple Group Cells.
+
+---
+
+6. Signal Generation
+
+A Group Cell's output signal is determined by the number of TRUE State Cells inside the source Group Cell.
+
+For example:
+
+┌─────┬─────┬─────┐
+│  T  │  N  │  T  │
+├─────┼─────┼─────┤
+│  N  │  T  │  N  │
+├─────┼─────┼─────┤
+│  T  │  N  │  N  │
+└─────┴─────┴─────┘
+
+There are 4 TRUE cells.
+
+Therefore:
+
+Signal Strength = 4
+
+If multiple Group Cells power the same wire, their signal strengths can be combined.
+
+Example:
+
+Group A = 4
+Group B = 3
+Group C = 6
+
+Total Signal = 13
+
+---
+
+7. Wire Input Rules
+
+When an activated wire connects to an outer cell:
+
+Rule W1 — Normal Activation
+
+If:
+
+Wire Activated = TRUE
+Signal ≤ 7
+
+the connected outer cell becomes TRUE.
+
+If the wire is not activated, the connected cell remains unchanged by the wire.
+
+---
+
+Rule W2 — Cell Overload
+
+If:
+
+Wire Activated = TRUE
+Signal > 7
+Connected Cell = TRUE
+
+the connected outer cell becomes FALSE.
+
+This represents an overload at the individual-cell level.
+
+If the connected cell is FALSE or NONE, this rule does not destroy it.
+
+---
+
+8. Group Overload
+
+Rule G1 — Critical Signal Overload
+
+If a Group Cell receives:
+
+Signal > 15
+
+the entire Group Cell dies.
+
+All of its cells are destroyed/reset.
+
+The Group Cell then regenerates with exactly one TRUE cell in the center.
+
+After regeneration:
+
+┌─────┬─────┬─────┐
+│  N  │  N  │  N  │
+├─────┼─────┼─────┤
+│  N  │  T  │  N  │
+├─────┼─────┼─────┤
+│  N  │  N  │  N  │
+└─────┴─────┴─────┘
+
+The Group Cell can then begin evolving again according to the normal cellular rules.
+
+---
+
+9. TRUE Cell Rules
+
+A TRUE cell examines its neighboring cells.
+
+Only the 8 surrounding cells are considered neighbors.
+
+NONE cells do not count as State Cell neighbors.
+
+---
+
+Rule T1 — Isolated TRUE Cell
+
+If a TRUE cell has:
+
+0 State Cell neighbors
+
+its neighboring cells become TRUE.
+
+This allows a lone TRUE cell to spread.
+
+---
+
+Rule T2 — Two or Three TRUE Neighbors
+
+If a TRUE cell has 2–3 TRUE State Cell neighbors, all 8 surrounding cells are processed: neighboring TRUE State Cells become FALSE, while the other surrounding cells become TRUE.
+
+---
+
+Rule T3 — Underpopulation
+
+If a TRUE cell has:
+
+1 TRUE State Cell neighbors
+
+it does not have enough neighboring energy to remain active.
+
+The TRUE cell becomes FALSE.
+
+---
+
+Rule T4 — Overpopulation
+
+If a TRUE cell has:
+
+4+ TRUE State Cell neighbors
+
+it suffers energy overload.
+
+The TRUE cell becomes FALSE.
+
+---
+
+10. FALSE Cell Rules
+
+FALSE cells are still State Cells and therefore participate in neighborhood calculations.
+
+---
+
+Rule F1 — No TRUE Power
+
+If a FALSE cell does not have enough TRUE neighboring cells to activate it, it remains FALSE.
+
+---
+
+Rule F2 — TRUE Neighbor Activation
+
+A FALSE cell surrounded by enough TRUE State Cells can become TRUE.
+
+The basic activation range is:
+
+2–3 TRUE State Cell neighbors
+
+Therefore:
+
+FALSE + 2–3 TRUE neighbors
+→ TRUE
+
+This provides a mechanism for new TRUE cells to be created.
+
+---
+
+Rule F3 — FALSE Neighbors
+
+FALSE State Cells count as State Cells, but they do not provide TRUE energy.
+
+Therefore:
+
+TRUE neighbors = 0
+FALSE neighbors = 2
+
+does not provide enough TRUE energy to activate a FALSE cell.
+
+FALSE cells primarily represent inactive state rather than energy.
+
+---
+
+11. NONE Cell Behavior
+
+NONE cells represent empty space.
+
+They:
+
+- Do not count as State Cells.
+- Do not provide TRUE energy.
+- Do not provide FALSE energy.
+- Can be converted into TRUE or FALSE through applicable rules.
+
+This distinction is important because:
+
+NONE ≠ FALSE
+
+NONE means there is no State Cell.
+
+FALSE means there is an inactive State Cell.
+
+---
+
+12. Group Regeneration Loop
+
+A Group Cell can enter a repeating cycle when subjected to excessive signal.
+
+Example:
+
+Group receives >15 signal
+        ↓
+Group dies
+        ↓
+All cells reset
+        ↓
+Center becomes TRUE
+        ↓
+Rule T1 causes TRUE propagation
+        ↓
+Group becomes highly active
+        ↓
+Group produces strong signal
+        ↓
+Signal exceeds 15
+        ↓
+Group dies again
+        ↓
+Repeat
+
+This creates a naturally occurring oscillator.
+
+The Group Cell can therefore behave like a repeating signal source without requiring an explicit oscillator component.
+
+---
+
+13. Signal Feedback
+
+Group Cells can interact through wires.
+
+A typical interaction is:
+
+┌─────────┐
+│ GROUP A │
+└────┬────┘
+     │
+     │ SIGNAL
+     ▼
+══════════════════════
+     │
+     ▼
+┌─────────┐
+│ GROUP B │
+└─────────┘
+
+Group A generates signal according to its TRUE State Cells.
+
+The wire carries the signal to Group B.
+
+Group B's outer cell reacts according to the wire rules.
+
+The resulting changes inside Group B can change its own signal output.
+
+This creates a feedback relationship:
+
+Cells
+ ↓
+Signal
+ ↓
+Wire
+ ↓
+Another Group
+ ↓
+Cells
+ ↓
+New Signal
+
+---
+
+14. Emergent Logic
+
+The system does not need to directly define:
+
+AND
+OR
+NOT
+XOR
+NAND
+NOR
+XNOR
+
+as built-in components.
+
+Instead, these can potentially emerge from combinations of:
+
+- TRUE/FALSE/NONE cells
+- Neighbor relationships
+- Cell survival
+- Cell activation
+- Signal strength
+- Wire connections
+- Group structure
+- Group regeneration
+- Feedback
+
+The goal is for users to discover arrangements that behave like logical gates.
+
+The seven target foundational gates are:
+
+AND
+OR
+NOT
+XOR
+NAND
+NOR
+XNOR
+
+---
+
+15. Simulation Tick
+
+To avoid behavior depending on processing order, Group Cells should ideally update simultaneously.
+
+A simulation tick can follow this general sequence:
+
+1. Read current Group Cell states
+        ↓
+2. Count TRUE State Cells
+        ↓
+3. Calculate wire signal strengths
+        ↓
+4. Determine wire activation
+        ↓
+5. Apply wire input to outer cells
+        ↓
+6. Check individual cell rules
+        ↓
+7. Check Group-level overload
+        ↓
+8. Apply cell changes simultaneously
+        ↓
+9. Regenerate destroyed Groups
+        ↓
+10. Generate new outputs
+        ↓
+11. Begin next tick
+
+No Group Cell should immediately observe another Group Cell's newly calculated state during the same tick.
+
+This prevents update-order bugs and makes the system deterministic.
+
+---
+
+16. Core Design Philosophy
+
+The system is based on three levels of interaction:
+
+CELL
+ ↓
+GROUP
+ ↓
+WIRE
+ ↓
+GROUP
+ ↓
+CELL
+
+Cells create local behavior.
+
+Groups organize cells into computational structures.
+
+Wires allow groups to exchange energy and information.
+
+The ultimate goal is not to manually create logic gates, but to create a rule system where complex computation emerges from simple local interactions.
+
+---
+
+17. Current Core Components
+
+The current system consists of:
+
+Cells
+
+- TRUE
+- FALSE
+- NONE
+
+Group Cells
+
+- 3×3 structure
+- 8 wire-compatible outer cells
+- 1 internal center cell
+- Can freeze
+- Can die
+- Can regenerate
+
+Wires
+
+- Activated / Deactivated
+- Signal Strength
+- Can connect multiple Group Cells
+- Can transmit unlimited accumulated signal
+
+Signal Thresholds
+
+Signal ≤ 7
+→ Normal activation
+
+Signal > 7
+→ TRUE receiving cell can overload
+
+Signal > 15
+→ Entire receiving Group Cell dies and regenerates
+
+Target Emergent Logic
+
+AND
+OR
+NOT
+XOR
+NAND
+NOR
+XNOR
+
+---
